@@ -217,40 +217,57 @@ function blurAllFuzzy() {
       </div>
 
       <div class="list">
-        <div class="row head">
-          <div class="cell">序号</div>
-          <div class="cell">名称</div>
-          <div class="cell">{{ category.rarityLabel }}</div>
-          <div class="cell">是否解锁</div>
-          <div class="cell">是否获得</div>
-          <div class="cell">进度</div>
-          <div class="cell">解锁条件</div>
-          <div class="cell">获取方式</div>
-        </div>
+        <table class="grid">
+          <thead>
+            <tr class="head">
+              <th>序号</th>
+              <th>名称</th>
+              <th>{{ category.rarityLabel }}</th>
+              <th>是否解锁</th>
+              <th>是否获得</th>
+              <th>进度</th>
+              <th>解锁条件</th>
+              <th>获取方式</th>
+            </tr>
+          </thead>
+          <tbody v-for="group in visibleGroups" :key="group.key">
+            <tr class="group">
+              <th colspan="8">
+                <div class="group-head">
+                  <h2>{{ group.name }}</h2>
+                  <span class="count">{{ group.visibleItems.length }}</span>
+                  <div class="batch">
+                    <span class="batch-label">批量设置为</span>
+                    <template v-if="group.multi">
+                      <button class="mini" @click="runBatch(group, 'acquire', 0)">未获得</button>
+                      <button class="mini" @click="runBatch(group, 'acquire', 1)">已获得</button>
+                      <button class="mini" @click="runBatch(group, 'acquire', 2)">α</button>
+                      <button class="mini" @click="runBatch(group, 'acquire', 3)">β</button>
+                      <button class="mini" @click="runBatch(group, 'acquire', 4)">γ</button>
+                    </template>
+                    <template v-else>
+                      <button class="mini" @click="runBatch(group, 'unlock', false)">未解锁</button>
+                      <button class="mini" @click="runBatch(group, 'unlock', true)">已解锁</button>
+                      <button class="mini" @click="runBatch(group, 'acquire', 0)">未获得</button>
+                      <button class="mini" @click="runBatch(group, 'acquire', 1)">已获得</button>
+                    </template>
+                    <button v-if="isUndoTarget(group)" class="mini undo" @click="undoBatch">撤销上一次批量</button>
+                  </div>
+                </div>
+              </th>
+            </tr>
+            <ItemRow
+              v-for="(item, index) in group.visibleItems"
+              :key="item.id"
+              :item="item"
+              :multi="group.multi"
+              :rarity-label="category.rarityLabel"
+              :class="{ alt: index % 2 === 1 }"
+            />
+          </tbody>
+        </table>
 
         <p v-if="!visibleGroups.length" class="empty">当前筛选下没有条目。</p>
-
-        <section v-for="group in visibleGroups" :key="group.key">
-          <div class="group-head">
-            <h2>{{ group.name }}</h2>
-            <span class="count">{{ group.visibleItems.length }}</span>
-            <div class="batch">
-              <button class="mini" @click="runBatch(group, 'unlock', false)">未解锁</button>
-              <button class="mini" @click="runBatch(group, 'unlock', true)">已解锁</button>
-              <button class="mini" @click="runBatch(group, 'acquire', false)">未获得</button>
-              <button class="mini" @click="runBatch(group, 'acquire', true)">已获得</button>
-              <button v-if="isUndoTarget(group)" class="mini undo" @click="undoBatch">撤销上一次批量</button>
-            </div>
-          </div>
-          <ItemRow
-            v-for="(item, index) in group.visibleItems"
-            :key="item.id"
-            :item="item"
-            :multi="group.multi"
-            :rarity-label="category.rarityLabel"
-            :class="{ alt: index % 2 === 1 }"
-          />
-        </section>
       </div>
     </main>
   </div>

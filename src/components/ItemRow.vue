@@ -55,17 +55,19 @@ function onBlur(event) {
 </script>
 
 <template>
-  <div class="row" :class="{ active: acquired !== 0 }">
-    <div class="cell seq" data-label="序号">{{ item.seq || '—' }}</div>
-    <div class="cell name">{{ item.name }}</div>
-    <div class="cell rarity" :class="rarityClass" :data-label="rarityLabel">{{ item.rarity }}</div>
-    <div class="cell unlock-state" data-label="是否解锁">
+  <tr class="item">
+    <td class="cell seq" data-label="序号">{{ item.seq || '—' }}</td>
+    <td class="cell name">{{ item.name }}</td>
+    <td class="cell rarity" :class="rarityClass" :data-label="rarityLabel">{{ item.rarity }}</td>
+    <td class="cell unlock-state" data-label="是否解锁">
       <button class="toggle" :class="{ on: unlocked }" @click="toggle">{{ unlocked ? '已解锁' : '未解锁' }}</button>
-    </div>
-    <div class="cell acq" data-label="是否获得">
-      <button class="toggle" :class="{ on: acquired !== 0 }" @click="cycle">{{ acquiredLabel }}</button>
-    </div>
-    <div class="cell progress" data-label="进度">
+    </td>
+    <td class="cell acq" :class="{ multi }" data-label="是否获得">
+      <button class="toggle" :class="[{ on: acquired !== 0 }, multi ? `lv-${acquired}` : '']" @click="cycle">
+        {{ acquiredLabel }}
+      </button>
+    </td>
+    <td class="cell progress" data-label="进度">
       <input
         type="text"
         inputmode="numeric"
@@ -77,12 +79,12 @@ function onBlur(event) {
         @blur="onBlur"
         @keydown.enter="$event.target.blur()"
       />
-    </div>
-    <div class="cell unlock" data-label="解锁条件">
+    </td>
+    <td class="cell unlock" data-label="解锁条件">
       <RichText :segments="item.unlock" :item-id="item.id" field="unlock" color-numbers />
-    </div>
-    <div class="cell acquire" data-label="获取方式">
+    </td>
+    <td class="cell acquire" data-label="获取方式">
       <RichText :segments="item.acquire" :item-id="item.id" field="acquire" />
-    </div>
-  </div>
+    </td>
+  </tr>
 </template>

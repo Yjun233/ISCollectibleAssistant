@@ -99,6 +99,7 @@ export function cycleAcquired(id, multi) {
     if (progress !== null) progressMemo.set(id, progress);
     delete state.progress[id];
     state.acquired[id] = next;
+    state.unlocked[id] = 1;
   } else {
     delete state.acquired[id];
     if (progressMemo.has(id)) {
@@ -121,7 +122,7 @@ export const lastBatch = ref(null);
 
 /**
  * 批量设置某个板块。
- * kind: 'unlock' | 'acquire'；value: 是否解锁 / 是否获得。
+ * kind: 'unlock' 时 value 为布尔；kind: 'acquire' 时 value 为 0/1/2/3/4。
  */
 export function batchSetGroup(key, group, kind, value) {
   const ids = group.items.map((item) => item.id);
@@ -140,11 +141,12 @@ export function batchSetGroup(key, group, kind, value) {
         else delete state.unlocked[id];
         continue;
       }
-      if (value) {
+      if (value !== 0) {
         const progress = getProgress(id);
         if (progress !== null) progressMemo.set(id, progress);
         delete state.progress[id];
-        state.acquired[id] = 1;
+        state.acquired[id] = value;
+        state.unlocked[id] = 1;
       } else {
         delete state.acquired[id];
       }

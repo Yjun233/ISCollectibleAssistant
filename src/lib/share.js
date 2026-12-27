@@ -3,7 +3,7 @@ import data from '../data/collection.json';
 import history from '../data/history.json';
 import { flatIds, state, getAcquired, getProgress, isUnlocked, replaceAll } from './store.js';
 
-const MAGIC = [0x49, 0x53, 0x43, 0x31]; // "ISC1"
+const MAGIC = 'ISC1';
 
 function pushVarint(out, value) {
   let rest = value;
@@ -65,25 +65,22 @@ export function encodeShare() {
     if (hasProgress) pushVarint(body, progress);
   }
   const compressed = pako.deflateRaw(new Uint8Array(body), { level: 9 });
-  const full = new Uint8Array(5 + compressed.length);
-  full.set(MAGIC, 0);
-  full[4] = data.dataVersion & 0xff;
-  full.set(compressed, 5);
-  return toBase64Url(full);
+  const full = new Uint8Array(1 + compressed.length);
+  full[0] = data.dataVersion & 0xff;
+  full.set(compressed, 1);
+  return MAGIC + toBase64Url(full);
 }
 
 export function importShare(rawCode) {
   const code = (rawCode || '').replace(/\s+/g, '');
   if (!code) throw new Error('分享码为空');
-  const bytes = fromBase64Url(code);
-  if (bytes.length < 6) throw new Error('分享码内容过短，无法解析');
-  for (let i = 0; i < MAGIC.length; i++) {
-    if (bytes[i] !== MAGIC[i]) throw new Error('不是有效的图鉴分享码');
-  }
-  const version = bytes[4];
+  if (!code.startsWith(MAGIC)) throw new Error('不是有效的图鉴分享码');
+  const bytes = fromBase64Url(code.slice(MAGIC.length));
+  if (bytes.length < 2) throw new Error('分享码内容过短，无法解析');
+  const version = bytes[0];
   let payload;
   try {
-    payload = pako.inflateRaw(bytes.subarray(5));
+    payload = pako.inflateRaw(bytes.subarray(1));
   } catch {
     throw new Error('分享码内容损坏，无法解压');
   }
