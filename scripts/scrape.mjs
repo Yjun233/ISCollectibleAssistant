@@ -8,6 +8,7 @@ import {
   findTemplateEnd,
   splitTopLevel,
   segmentsToPlain,
+  referenceVisibleText,
 } from './lib/wikitext.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -274,7 +275,7 @@ function mergeSegmentLists(lists) {
   return result.filter((segment) => segment.text.trim() !== '');
 }
 
-function acquireSegments(params, warnings) {
+function acquireSegments(params, warnings, where) {
   const values = [];
   if (params['获取']) values.push(params['获取']);
   if (params['获取方式']) values.push(params['获取方式']);
@@ -282,7 +283,38 @@ function acquireSegments(params, warnings) {
     .filter((key) => /^获取条件\d*$/.test(key))
     .sort((a, b) => (parseInt(a.replace(/\D/g, ''), 10) || 0) - (parseInt(b.replace(/\D/g, ''), 10) || 0));
   for (const key of numbered) values.push(params[key]);
-  return mergeSegmentLists(values.map((value) => toSegments(value, warnings)));
+  return mergeSegmentLists(values.map((value) => segmentsFor(value, warnings, `${where} 获取方式`)));
+}
+
+/** 可见文字统计用的字符集：中日韩文字、全角标点与中文常用符号。 */
+const VISIBLE_CHAR_RE = /[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef\u2014\u2018-\u201d\u2026\u00b7]/;
+
+function countVisibleChars(text) {
+  const map = new Map();
+  for (const ch of text) {
+    if (!VISIBLE_CHAR_RE.test(ch)) continue;
+    map.set(ch, (map.get(ch) || 0) + 1);
+  }
+  return map;
+}
+
+/** 清洗后若比 wikitext 少字（例如正文里的中文尖括号被当成标签清掉）就报错。 */
+function verifyVisibleText(raw, segments, where) {
+  const expected = countVisibleChars(referenceVisibleText(raw || ''));
+  if (!expected.size) return;
+  const actual = countVisibleChars(segmentsToPlain(segments));
+  const missing = [];
+  for (const [ch, count] of expected) {
+    const lost = count - (actual.get(ch) || 0);
+    if (lost > 0) missing.push(`${ch}×${lost}`);
+  }
+  if (missing.length) fail(`${where} 清洗后丢失可见文字：${missing.join(' ')}`);
+}
+
+function segmentsFor(raw, warnings, where) {
+  const segments = toSegments(raw, warnings);
+  verifyVisibleText(raw, segments, where);
+  return segments;
 }
 
 function requireParam(params, key, where) {
@@ -351,7 +383,7 @@ function badgeLabels(params, badgeMap, where) {
 /** 效果与角标：只读展示信息。 */
 function extraFields(params, warnings, badgeMap, where) {
   return {
-    effect: toSegments(params['效果'] || '', warnings),
+    effect: segmentsFor(params['效果'] || '', warnings, `${where} 效果`),
     tags: badgeLabels(params, badgeMap, where),
   };
 }
@@ -363,14 +395,15 @@ function buildRelic(card, warnings, badgeMap, where) {
   if (!(rarityRaw in RARITY_RELIC)) fail(`${where} 稀有度取值异常：${rarityRaw}`);
   const noNumber = (card.params['nono'] || '').trim() === 'true';
   const seqRaw = (card.params['ID'] || '').trim();
+  const label = `${where}「${name}」`;
   return {
     id,
     seq: noNumber || !seqRaw ? null : `No.${seqRaw}`,
     name,
     rarity: RARITY_RELIC[rarityRaw],
-    ...extraFields(card.params, warnings, badgeMap, `${where}「${name}」`),
-    unlock: toSegments(card.params['条件'] || '', warnings),
-    acquire: acquireSegments(card.params, warnings),
+    ...extraFields(card.params, warnings, badgeMap, label),
+    unlock: segmentsFor(card.params['条件'] || '', warnings, `${label} 解锁条件`),
+    acquire: acquireSegments(card.params, warnings, label),
   };
 }
 
@@ -386,8 +419,8 @@ function buildTotem(card, warnings, idMap, badgeMap) {
     name,
     rarity: RARITY_TOTEM[rarityRaw],
     ...extraFields(card.params, warnings, badgeMap, `密文板「${name}」`),
-    unlock: toSegments(card.params['条件'] || '', warnings),
-    acquire: acquireSegments(card.params, warnings),
+    unlock: segmentsFor(card.params['条件'] || '', warnings, `密文板「${name}」 解锁条件`),
+    acquire: acquireSegments(card.params, warnings, `密文板「${name}」`),
   };
 }
 
@@ -404,8 +437,8 @@ function buildFragment(card, warnings, idMap, badgeMap) {
     name,
     rarity: `★${star}`,
     ...extraFields(card.params, warnings, badgeMap, `思绪「${name}」`),
-    unlock: toSegments(card.params['条件'] || '', warnings),
-    acquire: acquireSegments(card.params, warnings),
+    unlock: segmentsFor(card.params['条件'] || '', warnings, `思绪「${name}」 解锁条件`),
+    acquire: acquireSegments(card.params, warnings, `思绪「${name}」`),
   };
 }
 
@@ -433,8 +466,8 @@ function buildCopper(card, warnings, badgeMap) {
     name,
     rarity: coinType,
     ...extraFields(card.params, warnings, badgeMap, `通宝「${name}」`),
-    unlock: toSegments(card.params['条件'] || '', warnings),
-    acquire: acquireSegments(card.params, warnings),
+    unlock: segmentsFor(card.params['条件'] || '', warnings, `通宝「${name}」 解锁条件`),
+    acquire: acquireSegments(card.params, warnings, `通宝「${name}」`),
   };
 }
 
@@ -449,8 +482,8 @@ function buildScrap(card, warnings, badgeMap) {
     name,
     rarity: RARITY_RELIC[rarityRaw],
     ...extraFields(card.params, warnings, badgeMap, `零件「${name}」`),
-    unlock: toSegments(card.params['条件'] || '', warnings),
-    acquire: acquireSegments(card.params, warnings),
+    unlock: segmentsFor(card.params['条件'] || '', warnings, `零件「${name}」 解锁条件`),
+    acquire: acquireSegments(card.params, warnings, `零件「${name}」`),
   };
 }
 

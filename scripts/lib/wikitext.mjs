@@ -111,10 +111,14 @@ function decodeEntities(text) {
     .replace(/&amp;/g, '&');
 }
 
+// 只清理真正的 HTML 标签：标签名必须以 ASCII 字母开头（与 MediaWiki 一致）。
+// `<直面魂灵·17>`、`<去伪存真>` 这类中文尖括号是正文，必须原样保留。
+const HTML_TAG_RE = /<\/?[a-zA-Z][^\s<>]*(?:\s[^<>]*)?\/?>/g;
+
 function cleanText(text) {
   return decodeEntities(text)
     .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
+    .replace(HTML_TAG_RE, '')
     .replace(/'''/g, '')
     .replace(/''/g, '')
     .replace(/[ \t\u00a0]+/g, ' ')
@@ -246,4 +250,81 @@ function scan(raw, out, warnings) {
 export function segmentsToPlain(segments) {
   if (!segments) return '';
   return segments.map((s) => s.text).join('');
+}
+
+/**
+ * 校验用的参考实现：只按「哪些参数会被显示」取文字，不做任何字符过滤，
+ * 因此任何被 toSegments 吞掉的可见文字都会在比对时暴露出来。
+ */
+export function referenceVisibleText(raw) {
+  let out = '';
+  let i = 0;
+  const text = raw || '';
+  while (i < text.length) {
+    if (text.startsWith('{{', i)) {
+      const end = findTemplateEnd(text, i);
+      if (end < 0) {
+        out += text[i];
+        i++;
+        continue;
+      }
+      const inner = text.slice(i + 2, end - 2);
+      i = end;
+      const parts = splitTopLevel(inner, '|');
+      const name = parts[0].trim();
+      const pos = positionalArgs(parts.slice(1));
+      if (name === '模糊' || FIRST_ARG_TEMPLATES.has(name)) {
+        if (pos.length) out += referenceVisibleText(pos[0]);
+        continue;
+      }
+      if (LAST_ARG_TEMPLATES.has(name)) {
+        if (pos.length) out += referenceVisibleText(pos[pos.length - 1]);
+        continue;
+      }
+      if (DROPPED_TEMPLATES.has(name)) continue;
+      if (name === '!') {
+        out += '|';
+        continue;
+      }
+      if (name.startsWith('File:') || name.startsWith('文件:') || name.startsWith('Image:')) continue;
+      // 未知模板：把参数里的文字都算作可见，一旦被丢弃就会校验失败。
+      for (const arg of pos) out += referenceVisibleText(arg);
+      continue;
+    }
+    if (text.startsWith('[[', i)) {
+      const end = text.indexOf(']]', i + 2);
+      if (end < 0) {
+        out += text[i];
+        i++;
+        continue;
+      }
+      const parts = splitTopLevel(text.slice(i + 2, end), '|');
+      i = end + 2;
+      if (/^(File|文件|Image|图像|分类|Category):/i.test(parts[0])) continue;
+      out += parts.length > 1 ? referenceVisibleText(parts.slice(1).join('|')) : parts[0].replace(/^:/, '');
+      continue;
+    }
+    const br = /^<br\s*\/?>/i.exec(text.slice(i));
+    if (br) {
+      out += '\n';
+      i += br[0].length;
+      continue;
+    }
+    const tag = /^<\/?[a-zA-Z][^\s<>]*(?:\s[^<>]*)?\/?>/.exec(text.slice(i));
+    if (tag) {
+      i += tag[0].length;
+      continue;
+    }
+    if (text.startsWith("'''", i)) {
+      i += 3;
+      continue;
+    }
+    if (text.startsWith("''", i)) {
+      i += 2;
+      continue;
+    }
+    out += text[i];
+    i++;
+  }
+  return decodeEntities(out);
 }
