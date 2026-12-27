@@ -9,6 +9,7 @@ on:
         default: false
   push:
     branches:
+      - master
       - main
     paths-ignore:
       - 'src/data/**'
@@ -47,7 +48,7 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add src/data
             git commit -m "chore: 更新图鉴数据"
-            git push
+            git push origin HEAD:${{ github.ref_name }}
           fi
 
       - run: npm run build
