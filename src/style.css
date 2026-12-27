@@ -2,15 +2,15 @@
   --bg: #101215;
   --panel: #15181d;
   --panel-2: #1b2027;
-  --line: #242a33;
-  --line-soft: #1b1f26;
-  --text: #d7dbe2;
-  --muted: #939cab;
-  --dash: #5c6573;
-  --accent: #8fb8c9;
-  --accent-dim: #3f5a66;
-  --num: #c2a069;
-  --warn: #c98d6a;
+  --line: #2a313b;
+  --row-alt: #171b22;
+  --text: #e8ebf1;
+  --muted: #aab3c1;
+  --dash: #7d8795;
+  --accent: #9cc4d4;
+  --accent-dim: #47646f;
+  --num: #d0ad76;
+  --warn: #d59a76;
   color-scheme: dark;
 }
 
@@ -29,8 +29,8 @@ body {
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC",
     "Hiragino Sans GB", sans-serif;
-  font-size: 13px;
-  line-height: 1.55;
+  font-size: 15px;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -49,7 +49,7 @@ textarea:focus-visible {
 
 .app {
   display: grid;
-  grid-template-columns: 224px minmax(0, 1fr);
+  grid-template-columns: 248px minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -74,7 +74,7 @@ textarea:focus-visible {
 .brand-title {
   display: block;
   padding: 0 8px;
-  font-size: 15px;
+  font-size: 20px;
   letter-spacing: 0.04em;
   color: var(--text);
 }
@@ -82,8 +82,8 @@ textarea:focus-visible {
 .brand-sub {
   display: block;
   padding: 0 8px;
-  margin-top: 5px;
-  font-size: 11px;
+  margin-top: 6px;
+  font-size: 15px;
   color: var(--dash);
 }
 
@@ -100,13 +100,13 @@ textarea:focus-visible {
   align-items: baseline;
   gap: 8px;
   width: 100%;
-  padding: 6px 8px;
+  padding: 7px 8px;
   border: 0;
   border-radius: 3px;
   background: none;
   color: var(--muted);
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
   text-align: left;
   cursor: pointer;
 }
@@ -123,7 +123,7 @@ textarea:focus-visible {
 
 .theme-num {
   flex: 0 0 auto;
-  font-size: 11px;
+  font-size: 15px;
   color: var(--dash);
   font-variant-numeric: tabular-nums;
 }
@@ -140,13 +140,13 @@ textarea:focus-visible {
 }
 
 .cat {
-  padding: 3px 9px;
+  padding: 4px 10px;
   border: 1px solid var(--line);
   border-radius: 3px;
   background: none;
   color: var(--muted);
   font: inherit;
-  font-size: 11px;
+  font-size: 15px;
   cursor: pointer;
 }
 
@@ -167,13 +167,13 @@ textarea:focus-visible {
 }
 
 .ghost {
-  padding: 6px 10px;
+  padding: 7px 10px;
   border: 1px solid var(--line);
   border-radius: 3px;
   background: none;
   color: var(--muted);
   font: inherit;
-  font-size: 12px;
+  font-size: 15px;
   cursor: pointer;
 }
 
@@ -212,7 +212,7 @@ textarea:focus-visible {
 }
 
 .filter-label {
-  font-size: 11px;
+  font-size: 15px;
   color: var(--muted);
 }
 
@@ -224,12 +224,12 @@ textarea:focus-visible {
 }
 
 .seg button {
-  padding: 3px 10px;
+  padding: 4px 12px;
   border: 0;
   background: none;
   color: var(--muted);
   font: inherit;
-  font-size: 12px;
+  font-size: 15px;
   cursor: pointer;
 }
 
@@ -242,20 +242,40 @@ textarea:focus-visible {
   color: var(--accent);
 }
 
+.fuzzy-group {
+  gap: 6px;
+}
+
+.mini {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.mini:hover {
+  color: var(--text);
+  border-color: var(--accent-dim);
+}
+
 .stats {
   display: flex;
   gap: 24px;
 }
 
 .stat {
-  min-width: 118px;
+  min-width: 150px;
 }
 
 .stat-line {
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  font-size: 11px;
+  font-size: 15px;
   color: var(--muted);
 }
 
@@ -286,25 +306,28 @@ textarea:focus-visible {
 
 .row {
   display: grid;
-  grid-template-columns: 60px minmax(108px, 0.9fr) 54px 50px 50px 72px minmax(0, 1.6fr) minmax(0, 1.6fr);
+  grid-template-columns: 60px minmax(104px, 0.6fr) 56px 72px 72px 72px minmax(0, 1.9fr) minmax(0, 1.9fr);
   gap: 14px;
   align-items: start;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--line-soft);
-  font-size: 13px;
-  line-height: 1.55;
+  padding: 10px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.row.alt {
+  background: var(--row-alt);
 }
 
 .row.head {
   position: sticky;
   top: 0;
   z-index: 2;
-  padding: 8px 0;
+  padding: 10px;
   background: var(--bg);
   border-bottom: 1px solid var(--line);
   color: var(--dash);
-  font-size: 11px;
-  letter-spacing: 0.06em;
+  font-size: 15px;
+  letter-spacing: 0.04em;
 }
 
 .cell {
@@ -318,6 +341,30 @@ textarea:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+.cell.rarity.r-low {
+  color: #a2abb8;
+}
+
+.cell.rarity.r-mid {
+  color: #45c2c5;
+}
+
+.cell.rarity.r-high {
+  color: #d9496a;
+}
+
+.cell.rarity.c-heng {
+  color: #38c0ab;
+}
+
+.cell.rarity.c-hua {
+  color: #e3879a;
+}
+
+.cell.rarity.c-li {
+  color: #c45a7e;
+}
+
 .cell.name {
   color: var(--muted);
 }
@@ -329,32 +376,47 @@ textarea:focus-visible {
 .group-head {
   display: flex;
   align-items: baseline;
+  flex-wrap: wrap;
   gap: 8px;
-  margin: 28px 0 2px;
+  margin: 28px 0 4px;
+  padding-left: 10px;
 }
 
 .group-head h2 {
   margin: 0;
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 500;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   color: var(--text);
 }
 
 .group-head .count {
-  font-size: 11px;
+  font-size: 15px;
   color: var(--dash);
   font-variant-numeric: tabular-nums;
 }
 
+.batch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin-left: 6px;
+}
+
+.mini.undo {
+  color: var(--accent);
+  border-color: var(--accent-dim);
+}
+
 .toggle {
-  padding: 1px 7px;
+  padding: 1px 8px;
   border: 1px solid transparent;
   border-radius: 3px;
   background: none;
   color: var(--dash);
   font: inherit;
-  font-size: 12px;
+  font-size: 15px;
   cursor: pointer;
 }
 
@@ -373,14 +435,14 @@ textarea:focus-visible {
 
 .progress input {
   width: 100%;
-  max-width: 68px;
+  max-width: 72px;
   padding: 2px 6px;
   border: 1px solid var(--line);
   border-radius: 3px;
   background: var(--panel-2);
   color: var(--text);
   font: inherit;
-  font-size: 12px;
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -422,9 +484,9 @@ textarea:focus-visible {
 }
 
 .empty {
-  padding: 40px 0;
+  padding: 40px 10px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 /* ---------- 分享码弹窗 ---------- */
@@ -441,7 +503,7 @@ textarea:focus-visible {
 }
 
 .dialog {
-  width: min(560px, 100%);
+  width: min(640px, 100%);
   max-height: 86vh;
   display: flex;
   flex-direction: column;
@@ -471,7 +533,7 @@ textarea:focus-visible {
   background: none;
   color: var(--muted);
   font: inherit;
-  font-size: 13px;
+  font-size: 16px;
   cursor: pointer;
 }
 
@@ -482,14 +544,14 @@ textarea:focus-visible {
 
 .dialog textarea {
   width: 100%;
-  min-height: 160px;
+  min-height: 170px;
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: 3px;
   background: var(--bg);
   color: var(--text);
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-  font-size: 12px;
+  font-size: 15px;
   line-height: 1.5;
   resize: vertical;
   box-sizing: border-box;
@@ -497,7 +559,7 @@ textarea:focus-visible {
 
 .hint {
   margin: 0;
-  font-size: 12px;
+  font-size: 15px;
   line-height: 1.6;
   color: var(--muted);
 }
@@ -518,13 +580,13 @@ textarea:focus-visible {
 }
 
 .primary {
-  padding: 6px 14px;
+  padding: 7px 16px;
   border: 1px solid var(--accent-dim);
   border-radius: 3px;
   background: none;
   color: var(--accent);
   font: inherit;
-  font-size: 12px;
+  font-size: 15px;
   cursor: pointer;
 }
 
@@ -536,9 +598,20 @@ textarea:focus-visible {
   display: none;
 }
 
+.pill {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
 /* ---------- 窄屏 ---------- */
 
-@media (max-width: 820px) {
+@media (max-width: 1280px) {
   .app {
     display: block;
   }
@@ -559,7 +632,7 @@ textarea:focus-visible {
   .topbar-stats {
     display: flex;
     gap: 12px;
-    font-size: 11px;
+    font-size: 15px;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -572,13 +645,6 @@ textarea:focus-visible {
 
   .pill {
     padding: 4px 10px;
-    border: 1px solid var(--line);
-    border-radius: 3px;
-    background: none;
-    color: var(--muted);
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
   }
 
   .sidebar {
@@ -587,7 +653,7 @@ textarea:focus-visible {
     bottom: 0;
     left: 0;
     z-index: 40;
-    width: min(82vw, 320px);
+    width: min(82vw, 340px);
     height: 100%;
     overflow-y: auto;
     border-right: 1px solid var(--line);
@@ -609,7 +675,7 @@ textarea:focus-visible {
   }
 
   .main {
-    padding: 12px 12px 60px;
+    padding: 14px 14px 60px;
   }
 
   .main-head {
@@ -630,13 +696,13 @@ textarea:focus-visible {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 14px;
+    gap: 16px;
     position: fixed;
-    top: 50px;
+    top: 54px;
     right: 12px;
     left: 12px;
     z-index: 45;
-    padding: 14px 16px;
+    padding: 16px;
     border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--panel);
@@ -649,10 +715,14 @@ textarea:focus-visible {
   .row {
     display: block;
     margin-bottom: 8px;
-    padding: 10px 12px;
+    padding: 12px 14px;
     border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--panel);
+  }
+
+  .row.alt {
+    background: #191e25;
   }
 
   .row .cell {
@@ -666,18 +736,20 @@ textarea:focus-visible {
   .row .cell[data-label]::before {
     content: attr(data-label);
     flex: 0 0 auto;
-    font-size: 11px;
+    font-size: 15px;
     color: var(--dash);
   }
 
   .row .cell.name {
     display: block;
     margin-bottom: 4px;
-    font-size: 14px;
+    font-size: 17px;
   }
 
   .cell.progress input {
-    max-width: 45%;
+    width: 96px;
+    max-width: none;
+    flex: 0 0 auto;
   }
 
   .row .cell.unlock,
@@ -693,6 +765,7 @@ textarea:focus-visible {
   }
 
   .group-head {
-    margin: 20px 0 6px;
+    margin: 22px 0 8px;
+    padding-left: 2px;
   }
 }

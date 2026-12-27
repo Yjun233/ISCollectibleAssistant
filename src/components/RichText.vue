@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { isFuzzyRevealed, revealFuzzy } from '../lib/store.js';
+import { isFuzzyRevealed, toggleFuzzy } from '../lib/store.js';
 
 const props = defineProps({
   segments: { type: Array, default: () => [] },
@@ -44,8 +44,8 @@ const parts = computed(() => {
   return result;
 });
 
-function reveal(key) {
-  if (!isFuzzyRevealed(key)) revealFuzzy(key);
+function onFuzzyClick(key) {
+  toggleFuzzy(key);
 }
 </script>
 
@@ -57,8 +57,8 @@ function reveal(key) {
         v-if="part.kind === 'fuzzy'"
         class="fuzzy"
         :class="{ revealed: isFuzzyRevealed(part.key) }"
-        :title="isFuzzyRevealed(part.key) ? '' : '点击显示'"
-        @click="reveal(part.key)"
+        :title="isFuzzyRevealed(part.key) ? '点击隐藏' : '点击显示'"
+        @click="onFuzzyClick(part.key)"
         >{{ part.text }}</span
       >
       <span v-else-if="part.kind === 'num'" class="num">{{ part.text }}</span>

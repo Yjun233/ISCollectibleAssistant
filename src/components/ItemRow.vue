@@ -9,11 +9,20 @@ const props = defineProps({
   rarityLabel: { type: String, default: '稀有度' },
 });
 
-const ACQUIRED_LABELS = ['否', '是', 'α', 'β', 'γ'];
+const ACQUIRED_LABELS = ['未获得', '已获得', 'α', 'β', 'γ'];
+const RARITY_CLASSES = {
+  低: 'r-low',
+  中: 'r-mid',
+  高: 'r-high',
+  衡钱: 'c-heng',
+  花钱: 'c-hua',
+  厉钱: 'c-li',
+};
 
 const unlocked = computed(() => isUnlocked(props.item.id));
 const acquired = computed(() => getAcquired(props.item.id));
 const acquiredLabel = computed(() => ACQUIRED_LABELS[acquired.value]);
+const rarityClass = computed(() => RARITY_CLASSES[props.item.rarity] || '');
 const hasProgress = computed(() => getProgress(props.item.id) !== null);
 const progressText = computed(() => {
   const value = getProgress(props.item.id);
@@ -49,11 +58,11 @@ function onBlur(event) {
   <div class="row" :class="{ active: acquired !== 0 }">
     <div class="cell seq" data-label="序号">{{ item.seq || '—' }}</div>
     <div class="cell name">{{ item.name }}</div>
-    <div class="cell rarity" :data-label="rarityLabel">{{ item.rarity }}</div>
-    <div class="cell unlock" data-label="解锁">
-      <button class="toggle" :class="{ on: unlocked }" @click="toggle">{{ unlocked ? '是' : '否' }}</button>
+    <div class="cell rarity" :class="rarityClass" :data-label="rarityLabel">{{ item.rarity }}</div>
+    <div class="cell unlock-state" data-label="是否解锁">
+      <button class="toggle" :class="{ on: unlocked }" @click="toggle">{{ unlocked ? '已解锁' : '未解锁' }}</button>
     </div>
-    <div class="cell acq" data-label="获得">
+    <div class="cell acq" data-label="是否获得">
       <button class="toggle" :class="{ on: acquired !== 0 }" @click="cycle">{{ acquiredLabel }}</button>
     </div>
     <div class="cell progress" data-label="进度">
@@ -64,7 +73,7 @@ function onBlur(event) {
         placeholder="—"
         :value="progressText"
         :disabled="acquired !== 0"
-        :title="acquired !== 0 ? '获得状态不是「否」时不记录进度' : hasProgress ? '' : '未记录'"
+        :title="acquired !== 0 ? '获得状态不是「未获得」时不记录进度' : hasProgress ? '' : '未记录'"
         @blur="onBlur"
         @keydown.enter="$event.target.blur()"
       />

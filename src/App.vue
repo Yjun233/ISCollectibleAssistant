@@ -3,7 +3,16 @@ import { computed, reactive, ref } from 'vue';
 import data from './data/collection.json';
 import ItemRow from './components/ItemRow.vue';
 import ShareDialog from './components/ShareDialog.vue';
-import { categoryStats, getAcquired, isUnlocked, themeStats } from './lib/store.js';
+import {
+  batchSetGroup,
+  categoryStats,
+  getAcquired,
+  isUnlocked,
+  lastBatch,
+  setAllFuzzy,
+  themeStats,
+  undoBatch,
+} from './lib/store.js';
 
 const UNLOCK_OPTIONS = [
   { value: 'all', label: '全部' },
@@ -52,12 +61,28 @@ function matches(item) {
 
 const visibleGroups = computed(() =>
   category.value.groups
-    .map((group) => ({ ...group, items: group.items.filter(matches) }))
-    .filter((group) => group.items.length > 0),
+    .map((group) => ({
+      ...group,
+      key: `${theme.value.id}:${category.value.id}:${group.name}`,
+      visibleItems: group.items.filter(matches),
+    }))
+    .filter((group) => group.visibleItems.length > 0),
 );
 
+function groupKey(group) {
+  return group.key;
+}
+
+function runBatch(group, kind, value) {
+  batchSetGroup(groupKey(group), group, kind, value);
+}
+
+function isUndoTarget(group) {
+  return lastBatch.value !== null && lastBatch.value.key === groupKey(group);
+}
+
 function isNarrow() {
-  return window.matchMedia('(max-width: 820px)').matches;
+  return window.matchMedia('(max-width: 1280px)').matches;
 }
 
 function selectTheme(index) {
@@ -80,6 +105,14 @@ function openShare(mode) {
 
 function setFilter(key, value) {
   filters[key] = value;
+}
+
+function revealAllFuzzy() {
+  setAllFuzzy(true);
+}
+
+function blurAllFuzzy() {
+  setAllFuzzy(false);
 }
 </script>
 
@@ -158,6 +191,11 @@ function setFilter(key, value) {
               </button>
             </div>
           </div>
+          <div class="filter-group fuzzy-group">
+            <span class="filter-label">模糊文本</span>
+            <button class="mini" @click="revealAllFuzzy">一键显形</button>
+            <button class="mini" @click="blurAllFuzzy">一键模糊</button>
+          </div>
         </div>
 
         <div class="stats">
@@ -183,8 +221,8 @@ function setFilter(key, value) {
           <div class="cell">序号</div>
           <div class="cell">名称</div>
           <div class="cell">{{ category.rarityLabel }}</div>
-          <div class="cell">解锁</div>
-          <div class="cell">获得</div>
+          <div class="cell">是否解锁</div>
+          <div class="cell">是否获得</div>
           <div class="cell">进度</div>
           <div class="cell">解锁条件</div>
           <div class="cell">获取方式</div>
@@ -192,17 +230,25 @@ function setFilter(key, value) {
 
         <p v-if="!visibleGroups.length" class="empty">当前筛选下没有条目。</p>
 
-        <section v-for="group in visibleGroups" :key="group.name">
+        <section v-for="group in visibleGroups" :key="group.key">
           <div class="group-head">
             <h2>{{ group.name }}</h2>
-            <span class="count">{{ group.items.length }}</span>
+            <span class="count">{{ group.visibleItems.length }}</span>
+            <div class="batch">
+              <button class="mini" @click="runBatch(group, 'unlock', false)">未解锁</button>
+              <button class="mini" @click="runBatch(group, 'unlock', true)">已解锁</button>
+              <button class="mini" @click="runBatch(group, 'acquire', false)">未获得</button>
+              <button class="mini" @click="runBatch(group, 'acquire', true)">已获得</button>
+              <button v-if="isUndoTarget(group)" class="mini undo" @click="undoBatch">撤销上一次批量</button>
+            </div>
           </div>
           <ItemRow
-            v-for="item in group.items"
+            v-for="(item, index) in group.visibleItems"
             :key="item.id"
             :item="item"
             :multi="group.multi"
             :rarity-label="category.rarityLabel"
+            :class="{ alt: index % 2 === 1 }"
           />
         </section>
       </div>
