@@ -1,7 +1,7 @@
 import pako from 'pako';
 import data from '../data/collection.json';
 import history from '../data/history.json';
-import { flatIds, state, getAcquired, getProgress, isUnlocked, replaceAll } from './store.js';
+import { flatIds, state, getAcquired, getProgress, isFixedUnlocked, replaceAll } from './store.js';
 
 const MAGIC = 'ISC1';
 
@@ -58,7 +58,7 @@ export function encodeShare() {
   const body = [];
   for (const id of flatIds) {
     const acquired = getAcquired(id);
-    const unlocked = isUnlocked(id) ? 1 : 0;
+    const unlocked = state.unlocked[id] === 1 ? 1 : 0;
     const progress = getProgress(id);
     const hasProgress = progress !== null;
     body.push((acquired & 0x07) | (unlocked << 3) | (hasProgress ? 1 << 4 : 0));
@@ -119,9 +119,16 @@ export function importShare(rawCode) {
       continue;
     }
     imported++;
-    if (entry.unlocked) next.unlocked[id] = 1;
-    if (entry.acquired) next.acquired[id] = entry.acquired;
-    if (entry.progress !== null) next.progress[id] = entry.progress;
+    const fixed = isFixedUnlocked(id);
+    if (entry.acquired) {
+      next.acquired[id] = entry.acquired;
+      if (!fixed) next.unlocked[id] = 1;
+    } else if (entry.unlocked && !fixed) {
+      next.unlocked[id] = 1;
+    }
+    if (entry.progress !== null && !fixed && !next.unlocked[id] && !next.acquired[id]) {
+      next.progress[id] = entry.progress;
+    }
   }
 
   replaceAll(next);

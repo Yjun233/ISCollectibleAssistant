@@ -447,6 +447,15 @@ tr.group th {
   color: var(--ok);
 }
 
+.toggle.fixed,
+.toggle.fixed:hover {
+  border-color: transparent;
+  color: var(--ok);
+  background: none;
+  opacity: 0.72;
+  cursor: default;
+}
+
 .cell.acq.multi .toggle.on.lv-2 {
   color: var(--ok-a);
 }

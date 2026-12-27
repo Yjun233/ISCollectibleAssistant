@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import RichText from './RichText.vue';
-import { cycleAcquired, getAcquired, getProgress, isUnlocked, setProgress, toggleUnlock } from '../lib/store.js';
+import { canEditProgress, cycleAcquired, getAcquired, getProgress, isFixedUnlocked, isUnlocked, setProgress, toggleUnlock } from '../lib/store.js';
 
 const props = defineProps({
   item: { type: Object, required: true },
@@ -20,10 +20,12 @@ const RARITY_CLASSES = {
 };
 
 const unlocked = computed(() => isUnlocked(props.item.id));
+const fixedUnlock = computed(() => isFixedUnlocked(props.item.id));
 const acquired = computed(() => getAcquired(props.item.id));
 const acquiredLabel = computed(() => ACQUIRED_LABELS[acquired.value]);
 const rarityClass = computed(() => RARITY_CLASSES[props.item.rarity] || '');
 const hasProgress = computed(() => getProgress(props.item.id) !== null);
+const progressEditable = computed(() => canEditProgress(props.item.id));
 const progressText = computed(() => {
   const value = getProgress(props.item.id);
   return value === null ? '' : String(value);
@@ -60,7 +62,15 @@ function onBlur(event) {
     <td class="cell name">{{ item.name }}</td>
     <td class="cell rarity" :class="rarityClass" :data-label="rarityLabel">{{ item.rarity }}</td>
     <td class="cell unlock-state" data-label="是否解锁">
-      <button class="toggle" :class="{ on: unlocked }" @click="toggle">{{ unlocked ? '已解锁' : '未解锁' }}</button>
+      <button
+        class="toggle"
+        :class="{ on: unlocked, fixed: fixedUnlock }"
+        :disabled="fixedUnlock"
+        :title="fixedUnlock ? '无解锁条件，固定为已解锁' : ''"
+        @click="toggle"
+      >
+        {{ unlocked ? '已解锁' : '未解锁' }}
+      </button>
     </td>
     <td class="cell acq" :class="{ multi }" data-label="是否获得">
       <button class="toggle" :class="[{ on: acquired !== 0 }, multi ? `lv-${acquired}` : '']" @click="cycle">
@@ -74,8 +84,8 @@ function onBlur(event) {
         autocomplete="off"
         placeholder="—"
         :value="progressText"
-        :disabled="acquired !== 0"
-        :title="acquired !== 0 ? '获得状态不是「未获得」时不记录进度' : hasProgress ? '' : '未记录'"
+        :disabled="!progressEditable"
+        :title="progressEditable ? (hasProgress ? '' : '未记录') : fixedUnlock ? '无解锁条件，固定为已解锁，不记录进度' : '仅在「未解锁 且 未获得」时记录进度'"
         @blur="onBlur"
         @keydown.enter="$event.target.blur()"
       />

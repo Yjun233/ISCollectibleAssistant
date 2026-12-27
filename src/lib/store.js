@@ -65,10 +65,41 @@ function withSuspendedSave(fn) {
   }
 }
 
-/** 本次会话内的进度记忆：获得状态不是「未获得」时清空，切回时恢复。 */
+/** 本次会话内的进度记忆：仅在「未解锁且未获得」时可填，离开该状态即清空，回来时恢复。 */
 const progressMemo = new Map();
 
+/** 没有解锁条件的条目：数据上就是已解锁，且不允许改成未解锁。 */
+const fixedUnlocked = new Set(
+  flatItems
+    .filter((item) => !(item.unlock || []).map((segment) => segment.text || '').join('').trim())
+    .map((item) => item.id),
+);
+
+export function isFixedUnlocked(id) {
+  return fixedUnlocked.has(id);
+}
+
+function clearProgressForState(id) {
+  const progress = getProgress(id);
+  if (progress !== null) {
+    progressMemo.set(id, progress);
+    delete state.progress[id];
+  }
+}
+
+function restoreProgressForState(id) {
+  if (isUnlocked(id) || state.acquired[id]) return;
+  if (!progressMemo.has(id)) return;
+  state.progress[id] = progressMemo.get(id);
+  progressMemo.delete(id);
+}
+
+export function canEditProgress(id) {
+  return !isUnlocked(id) && !state.acquired[id];
+}
+
 export function isUnlocked(id) {
+  if (fixedUnlocked.has(id)) return true;
   return state.unlocked[id] === 1;
 }
 
@@ -82,8 +113,15 @@ export function getProgress(id) {
 }
 
 export function toggleUnlock(id) {
-  if (state.unlocked[id]) delete state.unlocked[id];
-  else state.unlocked[id] = 1;
+  if (fixedUnlocked.has(id)) return;
+  if (state.unlocked[id]) {
+    delete state.unlocked[id];
+    delete state.acquired[id];
+    restoreProgressForState(id);
+  } else {
+    state.unlocked[id] = 1;
+    clearProgressForState(id);
+  }
 }
 
 export function nextAcquired(current, multi) {
@@ -95,17 +133,12 @@ export function cycleAcquired(id, multi) {
   const current = getAcquired(id);
   const next = nextAcquired(current, multi);
   if (next !== 0) {
-    const progress = getProgress(id);
-    if (progress !== null) progressMemo.set(id, progress);
-    delete state.progress[id];
+    clearProgressForState(id);
     state.acquired[id] = next;
-    state.unlocked[id] = 1;
+    if (!fixedUnlocked.has(id)) state.unlocked[id] = 1;
   } else {
     delete state.acquired[id];
-    if (progressMemo.has(id)) {
-      state.progress[id] = progressMemo.get(id);
-      progressMemo.delete(id);
-    }
+    restoreProgressForState(id);
   }
 }
 
@@ -137,16 +170,20 @@ export function batchSetGroup(key, group, kind, value) {
   withSuspendedSave(() => {
     for (const id of ids) {
       if (kind === 'unlock') {
-        if (value) state.unlocked[id] = 1;
-        else delete state.unlocked[id];
+        if (fixedUnlocked.has(id)) continue;
+        if (value) {
+          state.unlocked[id] = 1;
+          clearProgressForState(id);
+        } else {
+          delete state.unlocked[id];
+          delete state.acquired[id];
+        }
         continue;
       }
       if (value !== 0) {
-        const progress = getProgress(id);
-        if (progress !== null) progressMemo.set(id, progress);
-        delete state.progress[id];
+        clearProgressForState(id);
         state.acquired[id] = value;
-        state.unlocked[id] = 1;
+        if (!fixedUnlocked.has(id)) state.unlocked[id] = 1;
       } else {
         delete state.acquired[id];
       }
