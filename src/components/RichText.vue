@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { isFuzzyRevealed, toggleFuzzy } from '../lib/store.js';
+import { clearGlobalFuzzy } from '../lib/prefs.js';
 
 const props = defineProps({
   segments: { type: Array, default: () => [] },
@@ -45,6 +46,7 @@ const parts = computed(() => {
 });
 
 function onFuzzyClick(key) {
+  clearGlobalFuzzy();
   toggleFuzzy(key);
 }
 </script>

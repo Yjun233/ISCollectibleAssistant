@@ -19,12 +19,12 @@ function readVarint(bytes, start) {
   let shift = 0;
   let pos = start;
   for (;;) {
-    if (pos >= bytes.length) throw new Error('分享码长度不足，可能已损坏');
+    if (pos >= bytes.length) throw new Error('备份码长度不足，可能已损坏');
     const byte = bytes[pos++];
     value += (byte & 0x7f) * 2 ** shift;
     if (!(byte & 0x80)) break;
     shift += 7;
-    if (shift > 42) throw new Error('分享码包含异常数值，无法解析');
+    if (shift > 42) throw new Error('备份码包含异常数值，无法解析');
   }
   return [value, pos];
 }
@@ -40,14 +40,14 @@ function toBase64Url(bytes) {
 
 function fromBase64Url(text) {
   const normalized = text.replace(/-/g, '+').replace(/_/g, '/');
-  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(normalized)) throw new Error('分享码格式不正确');
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(normalized)) throw new Error('备份码格式不正确');
   let padded = normalized;
   while (padded.length % 4 !== 0) padded += '=';
   let binary;
   try {
     binary = atob(padded);
   } catch {
-    throw new Error('分享码格式不正确');
+    throw new Error('备份码格式不正确');
   }
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
@@ -73,41 +73,41 @@ export function encodeShare() {
 
 export function importShare(rawCode) {
   const code = (rawCode || '').replace(/\s+/g, '');
-  if (!code) throw new Error('分享码为空');
-  if (!code.startsWith(MAGIC)) throw new Error('不是有效的图鉴分享码');
+  if (!code) throw new Error('备份码为空');
+  if (!code.startsWith(MAGIC)) throw new Error('不是有效的图鉴备份码');
   const bytes = fromBase64Url(code.slice(MAGIC.length));
-  if (bytes.length < 2) throw new Error('分享码内容过短，无法解析');
+  if (bytes.length < 2) throw new Error('备份码内容过短，无法解析');
   const version = bytes[0];
   let payload;
   try {
     payload = pako.inflateRaw(bytes.subarray(1));
   } catch {
-    throw new Error('分享码内容损坏，无法解压');
+    throw new Error('备份码内容损坏，无法解压');
   }
 
   const order = version === data.dataVersion ? flatIds : history[String(version)];
   if (!order) {
     throw new Error(
-      `分享码的数据版本 v${version} 与当前数据 v${data.dataVersion} 不一致，且没有对应的历史数据，无法导入`,
+      `备份码的数据版本 v${version} 与当前数据 v${data.dataVersion} 不一致，且没有对应的历史数据，无法导入`,
     );
   }
 
   const states = new Map();
   let pos = 0;
   for (const id of order) {
-    if (pos >= payload.length) throw new Error('分享码长度不足，可能已损坏');
+    if (pos >= payload.length) throw new Error('备份码长度不足，可能已损坏');
     const byte = payload[pos++];
     const acquired = byte & 0x07;
     const unlocked = (byte >> 3) & 1;
     const hasProgress = (byte >> 4) & 1;
-    if (acquired > 4) throw new Error('分享码包含无效的获得状态');
+    if (acquired > 4) throw new Error('备份码包含无效的获得状态');
     let progress = null;
     if (hasProgress) {
       [progress, pos] = readVarint(payload, pos);
     }
     states.set(id, { unlocked: Boolean(unlocked), acquired, progress });
   }
-  if (pos !== payload.length) throw new Error('分享码包含多余数据，可能来自不同版本');
+  if (pos !== payload.length) throw new Error('备份码包含多余数据，可能来自不同版本');
 
   const current = new Set(flatIds);
   const next = { unlocked: {}, acquired: {}, progress: {}, fuzzy: { ...state.fuzzy } };

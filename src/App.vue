@@ -1,9 +1,10 @@
 <script setup>
-import { computed, reactive, ref, shallowRef } from 'vue';
+import { computed, reactive, ref, shallowRef, watch } from 'vue';
 import data from './data/collection.json';
 import ItemRow from './components/ItemRow.vue';
 import ItemInfo from './components/ItemInfo.vue';
 import ShareDialog from './components/ShareDialog.vue';
+import { uiPrefs } from './lib/prefs.js';
 import {
   batchSetGroup,
   categoryStats,
@@ -26,14 +27,36 @@ const ACQUIRED_OPTIONS = [
   { value: 'no', label: '否' },
 ];
 
-const activeTheme = ref(0);
-const categoryByTheme = reactive({});
-const filters = reactive({ unlock: 'all', acquired: 'all' });
+const savedThemeIndex = data.themes.findIndex((item) => item.id === uiPrefs.themeId);
+const activeTheme = ref(savedThemeIndex >= 0 ? savedThemeIndex : 0);
+const categoryByTheme = reactive({ ...uiPrefs.categoryByTheme });
+const filters = reactive({ ...uiPrefs.filters });
 const drawerOpen = ref(false);
 const filterOpen = ref(false);
 const shareMode = ref('');
 const infoItem = shallowRef(null);
 const infoAnchor = shallowRef(null);
+
+watch(activeTheme, () => {
+  uiPrefs.themeId = theme.value.id;
+});
+watch(
+  categoryByTheme,
+  () => {
+    uiPrefs.categoryByTheme = { ...categoryByTheme };
+  },
+  { deep: true },
+);
+watch(
+  filters,
+  () => {
+    uiPrefs.filters = { ...filters };
+  },
+  { deep: true },
+);
+
+if (uiPrefs.fuzzyAll === 'reveal') setAllFuzzy(true);
+else if (uiPrefs.fuzzyAll === 'blur') setAllFuzzy(false);
 
 function toggleInfo(item, anchor) {
   const current = infoItem.value;
@@ -126,10 +149,12 @@ function setFilter(key, value) {
 }
 
 function revealAllFuzzy() {
+  uiPrefs.fuzzyAll = 'reveal';
   setAllFuzzy(true);
 }
 
 function blurAllFuzzy() {
+  uiPrefs.fuzzyAll = 'blur';
   setAllFuzzy(false);
 }
 </script>
@@ -172,8 +197,8 @@ function blurAllFuzzy() {
       </nav>
 
       <div class="sidebar-foot">
-        <button class="ghost" @click="openShare('export')">导出分享码</button>
-        <button class="ghost" @click="openShare('import')">导入分享码</button>
+        <button class="ghost" @click="openShare('export')">导出备份码</button>
+        <button class="ghost" @click="openShare('import')">导入备份码</button>
       </div>
     </aside>
 

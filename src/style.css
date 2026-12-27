@@ -380,6 +380,31 @@ textarea:focus-visible {
   min-width: 150px;
 }
 
+.cell.unlock,
+.cell.acquire {
+  color: var(--text);
+  transition: color 0.25s ease;
+}
+
+.cell.unlock.dim,
+.cell.acquire.dim {
+  color: var(--muted);
+}
+
+.cell.unlock.dim:hover,
+.cell.unlock.dim:focus,
+.cell.unlock.dim:focus-within,
+.cell.acquire.dim:hover,
+.cell.acquire.dim:focus,
+.cell.acquire.dim:focus-within {
+  color: var(--text);
+}
+
+.cell.unlock:focus,
+.cell.acquire:focus {
+  outline: none;
+}
+
 tr.group th {
   padding: 26px 16px 0;
 }
@@ -593,7 +618,7 @@ tr.group th {
   font-size: 15px;
 }
 
-/* ---------- 分享码弹窗 ---------- */
+/* ---------- 备份码弹窗 ---------- */
 
 .overlay {
   position: fixed;

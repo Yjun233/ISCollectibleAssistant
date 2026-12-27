@@ -223,7 +223,7 @@ for (const theme of data.themes) {
   for (const category of theme.categories) {
     for (const group of category.groups) {
       for (const item of group.items) {
-        for (const field of ['unlock', 'acquire']) {
+        for (const field of ['unlock', 'acquire', 'effect']) {
           (item[field] || []).forEach((segment, index) => {
             if (segment.fuzzy) allFuzzyKeys.push(`${item.id}:${field}:${index}`);
           });

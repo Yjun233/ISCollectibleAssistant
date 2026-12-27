@@ -92,10 +92,20 @@ function onBlur(event) {
         @keydown.enter="$event.target.blur()"
       />
     </td>
-    <td class="cell unlock" data-label="解锁条件">
+    <td
+      class="cell unlock"
+      :class="{ dim: unlocked }"
+      :tabindex="unlocked ? -1 : null"
+      data-label="解锁条件"
+    >
       <RichText :segments="item.unlock" :item-id="item.id" field="unlock" color-numbers />
     </td>
-    <td class="cell acquire" data-label="获取方式">
+    <td
+      class="cell acquire"
+      :class="{ dim: acquired !== 0 }"
+      :tabindex="acquired !== 0 ? -1 : null"
+      data-label="获取方式"
+    >
       <RichText :segments="item.acquire" :item-id="item.id" field="acquire" />
     </td>
     <td class="cell info" data-label="更多信息">

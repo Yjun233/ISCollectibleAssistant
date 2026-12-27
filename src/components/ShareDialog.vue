@@ -31,7 +31,7 @@ function doImport() {
   try {
     const result = importShare(importText.value);
     const parts = [`已导入 ${result.imported} 条记录`];
-    if (result.migrated) parts.push(`分享码来自旧数据版本 v${result.version}，已按 id 映射`);
+    if (result.migrated) parts.push(`备份码来自旧数据版本 v${result.version}，已按 id 映射`);
     if (result.dropped) parts.push(`${result.dropped} 条在当前数据中不存在，已丢弃`);
     message.value = { type: 'ok', text: parts.join('；') };
     importText.value = '';
@@ -46,23 +46,23 @@ function doImport() {
     <div class="dialog">
       <div class="dialog-head">
         <div class="tabs">
-          <button :class="{ active: tab === 'export' }" @click="switchTab('export')">导出分享码</button>
-          <button :class="{ active: tab === 'import' }" @click="switchTab('import')">导入分享码</button>
+          <button :class="{ active: tab === 'export' }" @click="switchTab('export')">导出备份码</button>
+          <button :class="{ active: tab === 'import' }" @click="switchTab('import')">导入备份码</button>
         </div>
         <button class="ghost" @click="emit('close')">关闭</button>
       </div>
 
       <template v-if="tab === 'export'">
-        <p class="hint">把下面这串分享码保存或发到另一台设备，在「导入分享码」里粘贴即可还原进度。</p>
+        <p class="hint">把下面这串备份码保存或发到另一台设备，在「导入备份码」里粘贴即可还原进度。</p>
         <textarea readonly :value="code" @focus="$event.target.select()"></textarea>
         <div class="actions">
-          <button class="primary" @click="copyCode">复制分享码</button>
+          <button class="primary" @click="copyCode">复制备份码</button>
           <span class="hint" :class="message.type">{{ message.text }}</span>
         </div>
       </template>
 
       <template v-else>
-        <p class="hint">粘贴分享码后导入，会覆盖当前设备上的全部记录。数据版本不一致时会按 id 映射，无法映射的条目将被丢弃。</p>
+        <p class="hint">粘贴备份码后导入，会覆盖当前设备上的全部记录。数据版本不一致时会按 id 映射，无法映射的条目将被丢弃。</p>
         <textarea v-model="importText" placeholder="ISC1..." spellcheck="false"></textarea>
         <div class="actions">
           <button class="primary" @click="doImport">导入</button>

@@ -114,7 +114,7 @@ const EXPECTED_TOTAL = THEMES.reduce(
 );
 const RELIC_TEMPLATE = '收藏品';
 const BADGE_TEMPLATE = '模板:收藏品/角标';
-/** 数据结构版本：新增字段时递增，用于让旧分享码走历史顺序映射。 */
+/** 数据结构版本：新增字段时递增，用于让旧备份码走历史顺序映射。 */
 const SCHEMA_VERSION = 2;
 
 function fail(message) {
