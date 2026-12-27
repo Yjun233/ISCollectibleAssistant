@@ -113,6 +113,9 @@ const EXPECTED_TOTAL = THEMES.reduce(
   0,
 );
 const RELIC_TEMPLATE = '收藏品';
+const BADGE_TEMPLATE = '模板:收藏品/角标';
+/** 数据结构版本：新增字段时递增，用于让旧分享码走历史顺序映射。 */
+const SCHEMA_VERSION = 2;
 
 function fail(message) {
   throw new Error(`[抓取失败] ${message}`);
@@ -138,7 +141,7 @@ let lastRequestAt = 0;
 
 async function fetchWikitext(page, cacheDir) {
   if (cacheDir) {
-    const file = path.join(cacheDir, `${page.replace(/[\\/]/g, '__')}.json`);
+    const file = path.join(cacheDir, `${page.replace(/[\\/:]/g, '__')}.json`);
     if (fs.existsSync(file)) {
       console.log(`  读取缓存 ${page}`);
       return fs.readFileSync(file, 'utf8');
@@ -288,7 +291,72 @@ function requireParam(params, key, where) {
   return value;
 }
 
-function buildRelic(card, warnings, where) {
+/** 解析 模板:收藏品/角标 的 #switch：key → 右上角角标的提示文字。 */
+function parseBadgeMap(text) {
+  const marks = [];
+  const re = /^\|([A-Za-z0-9_]+)[ \t]*=/gm;
+  let match;
+  while ((match = re.exec(text))) {
+    marks.push({ key: match[1], index: match.index, bodyStart: match.index + match[0].length });
+  }
+  const map = {};
+  for (let i = 0; i < marks.length; i += 1) {
+    const bodyEnd = i + 1 < marks.length ? marks[i + 1].index : text.length;
+    const label = badgeLabelFromBody(text.slice(marks[i].bodyStart, bodyEnd));
+    if (label) map[marks[i].key] = label;
+  }
+  return map;
+}
+
+function badgeLabelFromBody(body) {
+  const tip = /data-trigger="[^"]*"[^>]*>([\s\S]*?)<\/span>/.exec(body);
+  return segmentsToPlain(toSegments(tip ? tip[1] : body, [])).trim();
+}
+
+/** 页面内的 {{#vardefine: key|<span ...>文字</span>}} 角标定义。 */
+function parseVardefines(text) {
+  const map = {};
+  const re = /\{\{#vardefine:\s*([A-Za-z0-9_]+)\s*\|/g;
+  let match;
+  while ((match = re.exec(text))) {
+    const end = findTemplateEnd(text, match.index);
+    if (end < 0) continue;
+    const body = text.slice(match.index + match[0].length, end - 2);
+    const label = badgeLabelFromBody(body);
+    if (label) map[match[1]] = label;
+  }
+  return map;
+}
+
+/** 收集物角标 key → 可读文字列表。 */
+function badgeLabels(params, badgeMap, where) {
+  const raw = (params['角标'] || '').trim();
+  if (!raw) return [];
+  const keys = [];
+  const re = /\{\{\s*(?:收藏品\/角标\s*\||#var:)\s*([^|}]+?)\s*\}\}/g;
+  let match;
+  while ((match = re.exec(raw))) keys.push(match[1].trim());
+  if (!keys.length) {
+    for (const part of raw.split(/[,，、;；\s]+/)) if (part.trim()) keys.push(part.trim());
+  }
+  const labels = [];
+  for (const key of keys) {
+    const label = badgeMap[key];
+    if (!label) fail(`${where} 的角标「${key}」在 ${BADGE_TEMPLATE} 中不存在`);
+    if (!labels.includes(label)) labels.push(label);
+  }
+  return labels;
+}
+
+/** 效果与角标：只读展示信息。 */
+function extraFields(params, warnings, badgeMap, where) {
+  return {
+    effect: toSegments(params['效果'] || '', warnings),
+    tags: badgeLabels(params, badgeMap, where),
+  };
+}
+
+function buildRelic(card, warnings, badgeMap, where) {
   const id = requireParam(card.params, 'iconId', where);
   const name = requireParam(card.params, '名称', where);
   const rarityRaw = requireParam(card.params, '稀有度', where);
@@ -300,12 +368,13 @@ function buildRelic(card, warnings, where) {
     seq: noNumber || !seqRaw ? null : `No.${seqRaw}`,
     name,
     rarity: RARITY_RELIC[rarityRaw],
+    ...extraFields(card.params, warnings, badgeMap, `${where}「${name}」`),
     unlock: toSegments(card.params['条件'] || '', warnings),
     acquire: acquireSegments(card.params, warnings),
   };
 }
 
-function buildTotem(card, warnings, idMap) {
+function buildTotem(card, warnings, idMap, badgeMap) {
   const name = requireParam(card.params, '名称', '密文板');
   const rarityRaw = requireParam(card.params, '稀有度', '密文板');
   if (!(rarityRaw in RARITY_TOTEM)) fail(`密文板「${name}」稀有度取值异常：${rarityRaw}`);
@@ -316,12 +385,13 @@ function buildTotem(card, warnings, idMap) {
     seq: null,
     name,
     rarity: RARITY_TOTEM[rarityRaw],
+    ...extraFields(card.params, warnings, badgeMap, `密文板「${name}」`),
     unlock: toSegments(card.params['条件'] || '', warnings),
     acquire: acquireSegments(card.params, warnings),
   };
 }
 
-function buildFragment(card, warnings, idMap) {
+function buildFragment(card, warnings, idMap, badgeMap) {
   const name = requireParam(card.params, '名称', '思绪');
   const rarityRaw = requireParam(card.params, '稀有度', '思绪');
   const star = parseInt(rarityRaw, 10);
@@ -333,6 +403,7 @@ function buildFragment(card, warnings, idMap) {
     seq: null,
     name,
     rarity: `★${star}`,
+    ...extraFields(card.params, warnings, badgeMap, `思绪「${name}」`),
     unlock: toSegments(card.params['条件'] || '', warnings),
     acquire: acquireSegments(card.params, warnings),
   };
@@ -351,7 +422,7 @@ function coinDisplayName(card) {
   return `捕风·${direction}`;
 }
 
-function buildCopper(card, warnings) {
+function buildCopper(card, warnings, badgeMap) {
   const id = requireParam(card.params, 'ID', '通宝');
   const name = coinDisplayName(card);
   const coinType = requireParam(card.params, '币制', `通宝「${name}」`);
@@ -361,12 +432,13 @@ function buildCopper(card, warnings) {
     seq: null,
     name,
     rarity: coinType,
+    ...extraFields(card.params, warnings, badgeMap, `通宝「${name}」`),
     unlock: toSegments(card.params['条件'] || '', warnings),
     acquire: acquireSegments(card.params, warnings),
   };
 }
 
-function buildScrap(card, warnings) {
+function buildScrap(card, warnings, badgeMap) {
   const id = requireParam(card.params, 'ID', '零件');
   const name = requireParam(card.params, '名称', '零件');
   const rarityRaw = requireParam(card.params, '稀有度', `零件「${name}」`);
@@ -376,6 +448,7 @@ function buildScrap(card, warnings) {
     seq: null,
     name,
     rarity: RARITY_RELIC[rarityRaw],
+    ...extraFields(card.params, warnings, badgeMap, `零件「${name}」`),
     unlock: toSegments(card.params['条件'] || '', warnings),
     acquire: acquireSegments(card.params, warnings),
   };
@@ -495,6 +568,7 @@ function serialize(data) {
   return [
     '{',
     `  "version": ${JSON.stringify(data.version)},`,
+    `  "schemaVersion": ${data.schemaVersion},`,
     `  "dataVersion": ${data.dataVersion},`,
     `  "generatedAt": ${JSON.stringify(data.generatedAt)},`,
     '  "themes": [',
@@ -512,11 +586,21 @@ async function main() {
   const themes = [];
 
   console.log('开始抓取 PRTS 页面');
+  const badgeMap = parseBadgeMap(stripComments(await fetchWikitext(BADGE_TEMPLATE, options.cache)));
+  const badgeKeys = Object.keys(badgeMap).length;
+  if (badgeKeys < 5) fail(`${BADGE_TEMPLATE} 只解析出 ${badgeKeys} 个角标，页面结构可能已变化`);
+  console.log(`角标映射 ${badgeKeys} 项`);
+
   for (const theme of THEMES) {
     console.log(`\n主题：${theme.name}`);
     const mainText = stripComments(await fetchWikitext(theme.main.page, options.cache));
     const mainCards = [...iterateCards(mainText, RELIC_TEMPLATE)];
-    const groups = collectGroups(mainCards, (card) => buildRelic(card, warnings, theme.main.page), theme.main.page);
+    const mainBadges = { ...badgeMap, ...parseVardefines(mainText) };
+    const groups = collectGroups(
+      mainCards,
+      (card) => buildRelic(card, warnings, mainBadges, theme.main.page),
+      theme.main.page,
+    );
     const mainTotal = groups.reduce((sum, group) => sum + group.items.length, 0);
     if (mainTotal !== theme.main.count) {
       fail(`${theme.name} 收藏品条目数 ${mainTotal}，预期 ${theme.main.count}`);
@@ -536,11 +620,12 @@ async function main() {
       const extra = theme.extra;
       const extraText = stripComments(await fetchWikitext(extra.page, options.cache));
       const cards = [...iterateCards(extraText, extra.template)];
+      const extraBadges = { ...badgeMap, ...parseVardefines(extraText) };
       const build = {
-        totem: (card) => buildTotem(card, warnings, idMap),
-        fragment: (card) => buildFragment(card, warnings, idMap),
-        copper: (card) => buildCopper(card, warnings),
-        scrap: (card) => buildScrap(card, warnings),
+        totem: (card) => buildTotem(card, warnings, idMap, extraBadges),
+        fragment: (card) => buildFragment(card, warnings, idMap, extraBadges),
+        copper: (card) => buildCopper(card, warnings, extraBadges),
+        scrap: (card) => buildScrap(card, warnings, extraBadges),
       }[extra.id];
       if (!build) fail(`未知的专属收集物类型：${extra.id}`);
       const extraGroups = collectGroups(cards, build, extra.page, extra.excludedSections || []);
@@ -567,19 +652,30 @@ async function main() {
   }
   if (ids.length !== EXPECTED_TOTAL) fail(`条目总数 ${ids.length}，预期 ${EXPECTED_TOTAL}`);
 
+  const multiItems = themes.flatMap((theme) =>
+    theme.categories.flatMap((category) => category.groups.filter((group) => group.multi).flatMap((group) => group.items)),
+  );
+  const tierCount = (item) => segmentsToPlain(item.effect).split('\n').filter((line) => line.trim()).length;
+  const badTiers = multiItems.filter((item) => tierCount(item) !== 4);
+  if (badTiers.length) {
+    fail(`多元奇物效果不是四档：${badTiers.slice(0, 3).map((item) => item.name).join('、')} 等 ${badTiers.length} 条`);
+  }
+
   const previous = loadJson(DATA_PATH, null);
   const history = loadJson(HISTORY_PATH, {});
   const previousIds = previous ? flattenItems(previous.themes) : null;
   const orderChanged = !previousIds || previousIds.length !== ids.length || previousIds.some((id, i) => id !== ids[i]);
+  const schemaChanged = !previous || previous.schemaVersion !== SCHEMA_VERSION;
 
   let dataVersion = previous ? previous.dataVersion || 1 : 1;
-  if (previous && orderChanged) {
+  if (previous && previousIds && (orderChanged || schemaChanged)) {
     history[String(dataVersion)] = previousIds;
     dataVersion += 1;
   }
 
   const data = {
     version: hashItems(themes),
+    schemaVersion: SCHEMA_VERSION,
     dataVersion,
     generatedAt: new Date().toISOString(),
     themes,
@@ -600,6 +696,10 @@ async function main() {
   const dup = ids.length - new Set(ids).size;
   console.log(`\n完成：${ids.length} 条，id 唯一（重复 ${dup}），version=${data.version}，dataVersion=${dataVersion}`);
   console.log(`未解锁条件为空的条目：${countEmpty(themes, 'unlock')}，获取方式为空的条目：${countEmpty(themes, 'acquire')}`);
+  const tagged = themes.flatMap((theme) =>
+    theme.categories.flatMap((category) => category.groups.flatMap((group) => group.items)),
+  ).filter((item) => item.tags.length);
+  console.log(`带角标的条目：${tagged.length}，多元奇物四档效果校验通过：${multiItems.length}`);
 }
 
 function countEmpty(themes, field) {

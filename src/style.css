@@ -518,6 +518,75 @@ tr.group th {
   color: var(--dash);
 }
 
+/* ---------- 更多信息气泡 ---------- */
+
+.info-btn {
+  padding: 3px 10px;
+}
+
+.info-pop {
+  position: fixed;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(60vh, 420px);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel-2);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+}
+
+.info-pop.ready {
+  opacity: 1;
+}
+
+.info-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.info-name {
+  font-size: 16px;
+  color: var(--text);
+}
+
+.info-body {
+  overflow: auto;
+  padding: 10px 12px 12px;
+}
+
+.info-label {
+  margin: 8px 0 2px;
+  font-size: 15px;
+  color: var(--dash);
+}
+
+.info-label:first-child {
+  margin-top: 0;
+}
+
+.info-text {
+  font-size: 15px;
+  color: var(--text);
+  line-height: 1.65;
+}
+
+.tag-list {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text);
+}
+
+.tag-list li {
+  margin: 2px 0;
+}
+
 .empty {
   padding: 40px 10px;
   color: var(--muted);

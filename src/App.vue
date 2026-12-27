@@ -1,7 +1,8 @@
 <script setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, shallowRef } from 'vue';
 import data from './data/collection.json';
 import ItemRow from './components/ItemRow.vue';
+import ItemInfo from './components/ItemInfo.vue';
 import ShareDialog from './components/ShareDialog.vue';
 import {
   batchSetGroup,
@@ -31,6 +32,23 @@ const filters = reactive({ unlock: 'all', acquired: 'all' });
 const drawerOpen = ref(false);
 const filterOpen = ref(false);
 const shareMode = ref('');
+const infoItem = shallowRef(null);
+const infoAnchor = shallowRef(null);
+
+function toggleInfo(item, anchor) {
+  const current = infoItem.value;
+  if (current && current.id === item.id && infoAnchor.value === anchor) {
+    closeInfo();
+    return;
+  }
+  infoItem.value = item;
+  infoAnchor.value = anchor;
+}
+
+function closeInfo() {
+  infoItem.value = null;
+  infoAnchor.value = null;
+}
 
 const themeStatsList = computed(() => data.themes.map((theme) => themeStats(theme)));
 
@@ -228,11 +246,12 @@ function blurAllFuzzy() {
               <th>进度</th>
               <th>解锁条件</th>
               <th>获取方式</th>
+              <th>更多信息</th>
             </tr>
           </thead>
           <tbody v-for="group in visibleGroups" :key="group.key">
             <tr class="group">
-              <th colspan="8">
+              <th colspan="9">
                 <div class="group-head">
                   <h2>{{ group.name }}</h2>
                   <span class="count">{{ group.visibleItems.length }}</span>
@@ -263,6 +282,7 @@ function blurAllFuzzy() {
               :multi="group.multi"
               :rarity-label="category.rarityLabel"
               :class="{ alt: index % 2 === 1 }"
+              @info="(anchor) => toggleInfo(item, anchor)"
             />
           </tbody>
         </table>
@@ -272,5 +292,6 @@ function blurAllFuzzy() {
     </main>
   </div>
 
+  <ItemInfo v-if="infoItem" :item="infoItem" :anchor="infoAnchor" @close="closeInfo" />
   <ShareDialog v-if="shareMode" :mode="shareMode" @close="shareMode = ''" />
 </template>

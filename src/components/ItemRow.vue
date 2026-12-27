@@ -9,6 +9,8 @@ const props = defineProps({
   rarityLabel: { type: String, default: '稀有度' },
 });
 
+const emit = defineEmits(['info']);
+
 const ACQUIRED_LABELS = ['未获得', '已获得', 'α', 'β', 'γ'];
 const RARITY_CLASSES = {
   低: 'r-low',
@@ -95,6 +97,9 @@ function onBlur(event) {
     </td>
     <td class="cell acquire" data-label="获取方式">
       <RichText :segments="item.acquire" :item-id="item.id" field="acquire" />
+    </td>
+    <td class="cell info" data-label="更多信息">
+      <button class="mini info-btn" @click="emit('info', $event.currentTarget)">查看</button>
     </td>
   </tr>
 </template>

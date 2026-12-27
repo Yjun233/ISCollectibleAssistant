@@ -99,7 +99,7 @@ function positionalArgs(args) {
 const DROPPED_TEMPLATES = new Set(['mdi', 'popup', 'popup/range', '锚点', 'clear']);
 
 const FIRST_ARG_TEMPLATES = new Set(['特殊机制', '修正', 'ruby', 'font', '字体', 'ruby/上标']);
-const LAST_ARG_TEMPLATES = new Set(['color']);
+const LAST_ARG_TEMPLATES = new Set(['color', '变动数值lite']);
 
 function decodeEntities(text) {
   return text
